@@ -56,6 +56,85 @@
   }
 }
 
+/* Bootstrap: its variables follow the app tokens (light and dark) */
+
+:root {
+  --bs-body-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bs-body-color: var(--color-text);
+  --bs-body-color-rgb: 15, 23, 42;
+  --bs-body-bg: var(--color-surface);
+  --bs-emphasis-color: var(--color-text);
+  --bs-secondary-color: var(--color-muted);
+  --bs-secondary-bg: var(--color-surface-muted);
+  --bs-tertiary-bg: var(--color-surface-muted);
+  --bs-border-color: var(--color-border-strong);
+  --bs-border-radius: var(--radius-small);
+  --bs-border-radius-lg: var(--radius);
+  --bs-heading-color: var(--color-text);
+  --bs-link-color: var(--color-primary);
+  --bs-link-color-rgb: 79, 70, 229;
+  --bs-link-hover-color: var(--color-primary-hover);
+  --bs-link-hover-color-rgb: 67, 56, 202;
+  --bs-primary: var(--color-primary);
+  --bs-primary-rgb: 79, 70, 229;
+  --bs-danger: var(--color-danger);
+  --bs-danger-rgb: 220, 38, 38;
+  --bs-focus-ring-color: var(--color-focus);
+  --bs-form-invalid-color: var(--color-danger);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bs-body-color-rgb: 226, 232, 240;
+    --bs-link-color-rgb: 129, 140, 248;
+    --bs-link-hover-color-rgb: 165, 180, 252;
+    --bs-primary-rgb: 129, 140, 248;
+    --bs-danger-rgb: 248, 113, 113;
+  }
+}
+
+.btn-primary {
+  --bs-btn-color: var(--color-on-primary);
+  --bs-btn-bg: var(--color-primary);
+  --bs-btn-border-color: var(--color-primary);
+  --bs-btn-hover-color: var(--color-on-primary);
+  --bs-btn-hover-bg: var(--color-primary-hover);
+  --bs-btn-hover-border-color: var(--color-primary-hover);
+  --bs-btn-active-color: var(--color-on-primary);
+  --bs-btn-active-bg: var(--color-primary-hover);
+  --bs-btn-active-border-color: var(--color-primary-hover);
+  --bs-btn-disabled-color: var(--color-on-primary);
+  --bs-btn-disabled-bg: var(--color-primary);
+  --bs-btn-disabled-border-color: var(--color-primary);
+}
+
+.btn-secondary {
+  --bs-btn-color: var(--color-text);
+  --bs-btn-bg: var(--color-surface);
+  --bs-btn-border-color: var(--color-border-strong);
+  --bs-btn-hover-color: var(--color-text);
+  --bs-btn-hover-bg: var(--color-surface-muted);
+  --bs-btn-hover-border-color: var(--color-border-strong);
+  --bs-btn-active-color: var(--color-text);
+  --bs-btn-active-bg: var(--color-surface-muted);
+  --bs-btn-active-border-color: var(--color-border-strong);
+}
+
+.text-danger {
+  color: var(--color-danger) !important;
+}
+
+.alert-danger {
+  --bs-alert-color: var(--color-danger);
+  --bs-alert-bg: var(--color-danger-soft);
+  --bs-alert-border-color: transparent;
+}
+
+.form-control,
+.form-select {
+  background-color: var(--color-surface);
+}
+
 /* Base */
 
 * {
@@ -65,6 +144,8 @@
 body {
   margin: 0;
   min-height: 100vh;
+  color: var(--color-text);
+  background-color: var(--color-background);
 }
 
 #root {
