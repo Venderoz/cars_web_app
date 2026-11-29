@@ -138,7 +138,7 @@ All `/api/cars` endpoints return `401` without a valid JWT. Deleting a car addit
 frontend/src/
 ├── api/          Axios instance with base URL, timeout, logging and JWT interceptors (apiClient); no global Content-Type, so JSON and FormData both work
 ├── hooks/        reusable hooks (useRedirectCountdown)
-├── components/   reusable components (Navigation, CarCard, CarForm, CarPhotoUpload, FavoriteButton, ProtectedRoute)
+├── components/   reusable components (Navigation, CarCard, CarForm, CarPhotoUpload, PhotoGallery, ConfirmDialog, FavoriteButton, ProtectedRoute)
 ├── layouts/      shared layout with the menu and <Outlet /> (RootLayout)
 ├── models/       TypeScript types and labels (Car, fuel and body types; CarPhoto, Feature, CarFormValues; User, LoginData, RegisterData)
 ├── queries/      TanStack Query keys (queryKeys: cars, car(id), features)
@@ -195,9 +195,14 @@ The add and edit pages create the form with `useForm<CarFormValues>` (`defaultVa
 
 ### Photos
 
-- `CarDetailsPage` loads the car with `useQuery(['car', id])` and shows the main photo (`isMain`, or a *Brak zdjęcia* placeholder), the car data, the features as badges and a gallery of all photos (the main one is marked *Główne*; a click opens the full image). The image URLs come from the API.
+- `CarDetailsPage` loads the car with `useQuery(['car', id])` and shows the photos in `PhotoGallery`, the car data and the features as badges. The image URLs come from the API.
+- `PhotoGallery` shows one large photo (the main one first; the whole image is visible thanks to `object-fit: contain`) with arrows, keyboard support (←/→, wrapping around), a *2 / 5* counter and a *★ Główne* label, and a strip of thumbnails below (the active one highlighted, the main one marked with a star). A click on the large photo opens it in full size; without photos it shows *Brak zdjęć*.
 - `CarPhotoUpload` sends the selected file (`input type="file"`, JPG/PNG/WebP up to 5 MB – checked in the browser and again by the API) as `FormData` under the `file` key. After success `useMutation` invalidates `['car', id]` and `['cars']`, so the new photo appears without reloading the page; API errors (for example `400`) are shown under the form.
-- Admins see a *Usuń* button under each photo (`DELETE /api/cars/{id}/photos/{photoId}`); after deleting, the details and the list are reloaded.
+- Admins see *Usuń zdjęcie* on the large photo (`DELETE /api/cars/{id}/photos/{photoId}`); after deleting, the details and the list are reloaded.
+
+### Confirmation dialogs
+
+Deleting a car (list) and a photo (details) asks for confirmation in `ConfirmDialog` instead of `window.confirm`. It uses the native `<dialog>` element opened with `showModal()` (the page behind is blocked, focus moves into the dialog), closes with *Anuluj*, `Esc` or a click on the backdrop, shows *Usuwanie...* while the request runs and displays API errors inside the dialog. The mutation logic (`useMutation`, cache invalidation) is unchanged.
 - The cars list shows the main photo of each car on its card, or a placeholder when the car has no photo or the image cannot be loaded.
 
 ### Configuration
