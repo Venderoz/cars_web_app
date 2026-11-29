@@ -138,7 +138,7 @@ All `/api/cars` endpoints return `401` without a valid JWT. Deleting a car addit
 frontend/src/
 ├── api/          Axios instance with base URL, timeout, logging and JWT interceptors (apiClient); no global Content-Type, so JSON and FormData both work
 ├── hooks/        reusable hooks (useRedirectCountdown)
-├── components/   reusable components (Navigation, CarCard, CarForm, FavoriteButton, ProtectedRoute)
+├── components/   reusable components (Navigation, CarCard, CarForm, CarPhotoUpload, FavoriteButton, ProtectedRoute)
 ├── layouts/      shared layout with the menu and <Outlet /> (RootLayout)
 ├── models/       TypeScript types and labels (Car, fuel and body types; CarPhoto, Feature, CarFormValues; User, LoginData, RegisterData)
 ├── queries/      TanStack Query keys (queryKeys: cars, car(id), features)
@@ -192,6 +192,13 @@ The add and edit pages create the form with `useForm<CarFormValues>` (`defaultVa
 - Number fields and selects use `valueAsNumber`, so the API gets numbers, not strings.
 - Features are checkboxes registered under one name (`featureIds`), so the form returns an array of selected feature ids.
 - The edit page fills the form with `reset(...)` when the car arrives from the API (date cut to `yyyy-MM-dd`, features mapped to their ids).
+
+### Photos
+
+- `CarDetailsPage` loads the car with `useQuery(['car', id])` and shows the main photo (`isMain`, or a *Brak zdjęcia* placeholder), the car data, the features as badges and a gallery of all photos (the main one is marked *Główne*; a click opens the full image). The image URLs come from the API.
+- `CarPhotoUpload` sends the selected file (`input type="file"`, JPG/PNG/WebP up to 5 MB – checked in the browser and again by the API) as `FormData` under the `file` key. After success `useMutation` invalidates `['car', id]` and `['cars']`, so the new photo appears without reloading the page; API errors (for example `400`) are shown under the form.
+- Admins see a *Usuń* button under each photo (`DELETE /api/cars/{id}/photos/{photoId}`); after deleting, the details and the list are reloaded.
+- The cars list shows the main photo of each car on its card, or a placeholder when the car has no photo or the image cannot be loaded.
 
 ### Configuration
 
