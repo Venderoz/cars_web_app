@@ -16,8 +16,6 @@ export interface Car {
   features: Feature[];
 }
 
-export type NewCar = Omit<Car, 'id' | 'photos' | 'features'>;
-
 export const fuelTypeLabels = [
   'Benzyna',
   'Diesel',

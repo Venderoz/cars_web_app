@@ -140,7 +140,7 @@ frontend/src/
 ├── hooks/        reusable hooks (useRedirectCountdown)
 ├── components/   reusable components (Navigation, CarCard, CarForm, FavoriteButton, ProtectedRoute)
 ├── layouts/      shared layout with the menu and <Outlet /> (RootLayout)
-├── models/       TypeScript types and labels (Car, NewCar, fuel and body types; CarPhoto, Feature, CarFormValues; User, LoginData, RegisterData)
+├── models/       TypeScript types and labels (Car, fuel and body types; CarPhoto, Feature, CarFormValues; User, LoginData, RegisterData)
 ├── queries/      TanStack Query keys (queryKeys: cars, car(id), features)
 ├── pages/        views rendered by the router
 ├── services/     HTTP communication with Cars.API (carService: cars, features, photo upload/delete; authService)
@@ -181,6 +181,17 @@ Data from the API is server state: it lives in the TanStack Query cache under th
 - `CarsPage` loads the list with `useQuery` (`queryFn` receives an `AbortSignal`); `isPending`, `isError` and `error` replace the manual loading and error state.
 - Deleting a car uses `useMutation`; on success the car is removed from the favorites and `invalidateQueries(['cars'])` reloads the list, so the array is never changed by hand.
 - The list shows how many cars match the search and the favorites filter (*Wyświetlono: x z y*).
+- `CreateCarPage` and `EditCarPage` load the features with `useQuery(['features'])` and save with `useMutation`. After saving they invalidate `['cars']` (and `['car', id]` after editing) and go to the car details.
+- `createCar` sends `POST /api/cars` without `featureIds`, then `PUT /api/cars/{id}/features` and returns the car loaded again (with features and photos); `updateCar` sends `PUT /api/cars/{id}` and then the features.
+
+### Forms (React Hook Form)
+
+The add and edit pages create the form with `useForm<CarFormValues>` (`defaultValues`); `CarForm` registers the fields with `register` and shows the errors. Bootstrap classes are used for the layout (`card`, `row`/`col-md-*`, `form-control`, `form-select`, `form-check`, `is-invalid` / `invalid-feedback`).
+
+- Validation rules match the backend validator: brand (2–50 characters) and model (up to 50) are required and trimmed, 2–5 doors, luggage capacity ≥ 0, engine capacity and fuel consumption > 0, production date required and not in the future.
+- Number fields and selects use `valueAsNumber`, so the API gets numbers, not strings.
+- Features are checkboxes registered under one name (`featureIds`), so the form returns an array of selected feature ids.
+- The edit page fills the form with `reset(...)` when the car arrives from the API (date cut to `yyyy-MM-dd`, features mapped to their ids).
 
 ### Configuration
 

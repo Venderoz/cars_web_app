@@ -1,85 +1,157 @@
-import axios from 'axios';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { useForm } from 'react-hook-form';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import CarForm from '../components/CarForm';
-import type { Car, NewCar } from '../models/Car';
-import { getCarById, updateCar } from '../services/carService';
+import type { CarFormValues } from '../models/CarFormValues';
+import { getCarById, getFeatures, updateCar } from '../services/carService';
+import { queryKeys } from '../queries/queryKeys';
 
 export default function EditCarPage() {
+  // useParams() zwraca string | undefined; zapytanie
+  // i tak nie wystartuje bez id (enabled poniżej).
   const { id } = useParams();
+  const carId = id ?? '';
+
   const navigate = useNavigate();
-  const [car, setCar] = useState<Car | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
+  // =========================================================
+  // REACT HOOK FORM
+  // =========================================================
+
+  const form = useForm<CarFormValues>({
+    defaultValues: {
+      brand: '',
+      model: '',
+      doorsNumber: 5,
+      luggageCapacity: 0,
+      engineCapacity: 0,
+      fuelType: 0,
+      productionDate: '',
+      averageFuelConsumption: 0,
+      bodyType: 0,
+      featureIds: [],
+    },
+  });
+
+  const { reset } = form;
+
+  // =========================================================
+  // TANSTACK QUERY -- SAMOCHÓD I WYPOSAŻENIE
+  // =========================================================
+
+  const {
+    data: car,
+    isPending: isCarPending,
+    isError: isCarError,
+    error: carError,
+  } = useQuery({
+    queryKey: queryKeys.car(carId),
+    queryFn: ({ signal }) => getCarById(carId, signal),
+    enabled: Boolean(id),
+  });
+
+  const {
+    data: features = [],
+    isPending: areFeaturesPending,
+    error: featuresError,
+  } = useQuery({
+    queryKey: queryKeys.features,
+    queryFn: ({ signal }) => getFeatures(signal),
+  });
+
+  // =========================================================
+  // WYPEŁNIENIE FORMULARZA DANYMI Z API
+  // =========================================================
+
+  // Auto przychodzi asynchronicznie, a defaultValues są tylko
+  // wartościami początkowymi, dlatego po pobraniu używamy reset().
   useEffect(() => {
-    if (!id) return;
-
-    const carId = id;
-    const controller = new AbortController();
-
-    async function loadCar() {
-      setIsLoading(true);
-      setLoadError(null);
-
-      try {
-        const loadedCar = await getCarById(carId, controller.signal);
-        setCar(loadedCar);
-      } catch (err) {
-        if (axios.isCancel(err)) return;
-        setLoadError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
+    if (!car) {
+      return;
     }
 
-    loadCar();
+    reset({
+      brand: car.brand,
+      model: car.model,
+      doorsNumber: car.doorsNumber,
+      luggageCapacity: car.luggageCapacity,
+      engineCapacity: car.engineCapacity,
+      fuelType: car.fuelType,
+      // input type="date" oczekuje formatu yyyy-MM-dd.
+      productionDate: car.productionDate.substring(0, 10),
+      averageFuelConsumption: car.averageFuelConsumption,
+      bodyType: car.bodyType,
+      // Backend zwraca obiekty { id, name }, formularz potrzebuje tylko id.
+      featureIds: car.features.map((feature) => feature.id),
+    });
+  }, [car, reset]);
 
-    return () => {
-      controller.abort();
-    };
-  }, [id]);
+  // =========================================================
+  // TANSTACK QUERY -- AKTUALIZACJA
+  // =========================================================
 
-  async function handleSubmit(updatedCar: NewCar) {
-    if (!id) return;
+  const updateMutation = useMutation({
+    mutationFn: (values: CarFormValues) => updateCar(carId, values),
 
-    setIsSubmitting(true);
-    setSaveError(null);
+    onSuccess: () => {
+      // Nieaktualne są zarówno lista, jak i szczegóły auta.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.cars,
+      });
 
-    try {
-      await updateCar(id, updatedCar);
-      navigate(`/cars/${id}`);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
-      setIsSubmitting(false);
-    }
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.car(carId),
+      });
+
+      navigate(`/cars/${carId}`);
+    },
+  });
+
+  function onSubmit(values: CarFormValues) {
+    updateMutation.mutate(values);
+  }
+
+  if (!id) {
+    return (
+      <section>
+        <h1>Błąd</h1>
+        <p className="alert alert-danger">Brak identyfikatora samochodu.</p>
+        <Link className="btn btn-secondary" to="/cars">Wróć do listy</Link>
+      </section>
+    );
   }
 
   return (
     <section>
-      <Link className="back-link" to={id ? `/cars/${id}` : '/cars'}><span className="back-link-arrow" aria-hidden="true">←</span> Wróć do szczegółów</Link>
+      <Link className="back-link" to={`/cars/${carId}`}><span className="back-link-arrow" aria-hidden="true">←</span> Wróć do szczegółów</Link>
       <h1>Edytuj samochód</h1>
 
-      {isLoading && <p className="message">Ładowanie samochodu...</p>}
+      {isCarPending && <p className="message">Ładowanie samochodu...</p>}
 
-      {loadError && (
-        <p className="message message-error">{loadError}</p>
+      {isCarError && (
+        <p className="alert alert-danger">{carError.message}</p>
       )}
 
-      {saveError && (
-        <p className="message message-error">{saveError}</p>
+      {updateMutation.isError && (
+        <p className="alert alert-danger">{updateMutation.error.message}</p>
       )}
 
-      {!isLoading && !loadError && car && (
+      {car && (
         <CarForm
-          initialCar={car}
+          form={form}
+          features={features}
+          areFeaturesPending={areFeaturesPending}
+          featuresError={featuresError}
           submitLabel="Zapisz zmiany"
-          isSubmitting={isSubmitting}
-          onSubmit={handleSubmit}
+          isSubmitting={updateMutation.isPending}
+          cancelTo={`/cars/${carId}`}
+          onSubmit={onSubmit}
         />
       )}
     </section>
