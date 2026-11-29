@@ -1,9 +1,14 @@
-import axios from 'axios';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import CarCard from '../components/CarCard';
 import type { Car } from '../models/Car';
 import { deleteCar, getCars } from '../services/carService';
+import { queryKeys } from '../queries/queryKeys';
 import {
   useCarUiStore,
 } from '../store/useCarUiStore';
@@ -12,13 +17,31 @@ import {
 } from '../store/useAuthStore';
 
 export default function CarsPage() {
-  const [cars, setCars] = useState<Car[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // =========================================================
+  // TANSTACK QUERY -- LISTA SAMOCHODÓW
+  // =========================================================
 
-  // pobranie użytkownika
+  // QueryClient pozwala oznaczać dane w cache jako nieaktualne.
+  const queryClient = useQueryClient();
+
+  // TanStack Query przejmuje dane, stan ładowania, błąd i cache.
+  // AbortSignal przekazany do queryFn anuluje niepotrzebne zapytanie.
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: queryKeys.cars,
+    queryFn: ({ signal }) => getCars(signal),
+  });
+
+  const cars = data ?? [];
+
+  // =========================================================
+  // ZUSTAND -- UŻYTKOWNIK I STAN INTERFEJSU
+  // =========================================================
+
   const user =
     useAuthStore(
       (state) => state.user,
@@ -73,6 +96,43 @@ export default function CarsPage() {
 
   const userId = user?.id;
 
+  // Auta usunięte w międzyczasie (np. przez administratora)
+  // znikają z ulubionych zalogowanego użytkownika.
+  // Synchronizujemy dopiero, gdy lista naprawdę przyszła z API.
+  useEffect(() => {
+    if (!data || !userId) {
+      return;
+    }
+
+    syncFavorites(
+      userId,
+      data.map((car) => car.id),
+    );
+  }, [data, userId, syncFavorites]);
+
+  // =========================================================
+  // TANSTACK QUERY -- USUWANIE SAMOCHODU
+  // =========================================================
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteCar,
+
+    onSuccess: (_data, deletedCarId) => {
+      // Usunięte auto znika z ulubionych wszystkich użytkowników.
+      removeCarFromFavorites(deletedCarId);
+
+      // Lista w cache jest nieaktualna. Aktywne zapytanie
+      // zostanie ponownie pobrane z API.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.cars,
+      });
+    },
+  });
+
+  // =========================================================
+  // FILTROWANIE
+  // =========================================================
+
   const normalizedSearch =
     searchTerm
       .trim()
@@ -103,64 +163,15 @@ export default function CarsPage() {
       );
     });
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadCars() {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const loadedCars = await getCars(controller.signal);
-        setCars(loadedCars);
-
-        // Auta usunięte w międzyczasie (np. przez administratora)
-        // znikają z ulubionych zalogowanego użytkownika.
-        if (userId) {
-          syncFavorites(
-            userId,
-            loadedCars.map((car) => car.id),
-          );
-        }
-      } catch (err) {
-        if (axios.isCancel(err)) return;
-        setError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadCars();
-
-    return () => {
-      controller.abort();
-    };
-  }, [userId, syncFavorites]);
-
-  async function handleDelete(car: Car) {
+  function handleDelete(car: Car) {
     const confirmed = window.confirm(
       `Czy na pewno chcesz usunąć samochód ${car.brand} ${car.model}?`
     );
 
     if (!confirmed) return;
 
-    setDeletingId(car.id);
-    setDeleteError(null);
-
-    try {
-      await deleteCar(car.id);
-
-      // Usunięte auto znika z ulubionych wszystkich użytkowników.
-      removeCarFromFavorites(car.id);
-
-      setCars((currentCars) => currentCars.filter((item) => item.id !== car.id));
-    } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
-    } finally {
-      setDeletingId(null);
-    }
+    // Operacją zarządza useMutation; nie zmieniamy ręcznie tablicy aut.
+    deleteMutation.mutate(car.id);
   }
 
   return (
@@ -172,21 +183,21 @@ export default function CarsPage() {
         </Link>
       </div>
 
-      {isLoading && <p className="message">Ładowanie samochodów...</p>}
+      {isPending && <p className="message">Ładowanie samochodów...</p>}
 
-      {error && (
-        <p className="message message-error">{error}</p>
+      {isError && (
+        <p className="message message-error">{error.message}</p>
       )}
 
-      {deleteError && (
-        <p className="message message-error">{deleteError}</p>
+      {deleteMutation.isError && (
+        <p className="message message-error">{deleteMutation.error.message}</p>
       )}
 
-      {!isLoading && !error && cars.length === 0 && (
+      {!isPending && !isError && cars.length === 0 && (
         <p className="message">Brak samochodów na liście.</p>
       )}
 
-      {!isLoading && !error && cars.length > 0 && (
+      {!isPending && !isError && cars.length > 0 && (
         <>
           <div className="cars-toolbar">
             <input
@@ -217,6 +228,10 @@ export default function CarsPage() {
             </label>
           </div>
 
+          <p className="form-hint">
+            Wyświetlono: {visibleCars.length} z {cars.length}
+          </p>
+
           {visibleCars.length === 0 && (
             <p className="message">
               Brak samochodów spełniających kryteria wyszukiwania.
@@ -228,7 +243,10 @@ export default function CarsPage() {
               <CarCard
                 key={car.id}
                 car={car}
-                isDeleting={deletingId === car.id}
+                isDeleting={
+                  deleteMutation.isPending
+                  && deleteMutation.variables === car.id
+                }
                 onDelete={handleDelete}
               />
             ))}
