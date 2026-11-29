@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   useMutation,
@@ -5,11 +6,14 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { bodyTypeLabels, fuelTypeLabels } from '../models/Car';
+import type { CarPhoto } from '../models/CarPhoto';
 import { deleteCarPhoto, getCarById } from '../services/carService';
 import { queryKeys } from '../queries/queryKeys';
 import { useAuthStore } from '../store/useAuthStore';
 import FavoriteButton from '../components/FavoriteButton';
 import CarPhotoUpload from '../components/CarPhotoUpload';
+import ConfirmDialog from '../components/ConfirmDialog';
+import PhotoGallery from '../components/PhotoGallery';
 
 export default function CarDetailsPage() {
   // useParams() zwraca string | undefined; bez id zapytanie
@@ -18,6 +22,9 @@ export default function CarDetailsPage() {
   const carId = id ?? '';
 
   const queryClient = useQueryClient();
+
+  // Zdjęcie czekające na potwierdzenie usunięcia (okno ConfirmDialog).
+  const [photoToDelete, setPhotoToDelete] = useState<CarPhoto | null>(null);
 
   // Przycisk usuwania zdjęcia widzi tylko administrator.
   // Właściwe zabezpieczenie nadal jest po stronie backendu.
@@ -48,6 +55,8 @@ export default function CarDetailsPage() {
     mutationFn: (photoId: string) => deleteCarPhoto(carId, photoId),
 
     onSuccess: () => {
+      setPhotoToDelete(null);
+
       // Szczegóły (galeria) i lista (zdjęcie główne) są nieaktualne.
       queryClient.invalidateQueries({
         queryKey: queryKeys.car(carId),
@@ -59,14 +68,10 @@ export default function CarDetailsPage() {
     },
   });
 
-  function handleDeletePhoto(photoId: string) {
-    const confirmed = window.confirm('Czy na pewno chcesz usunąć to zdjęcie?');
-
-    if (!confirmed) {
-      return;
+  function handleConfirmDeletePhoto() {
+    if (photoToDelete) {
+      deletePhotoMutation.mutate(photoToDelete.id);
     }
-
-    deletePhotoMutation.mutate(photoId);
   }
 
   if (!id) {
@@ -92,9 +97,6 @@ export default function CarDetailsPage() {
     );
   }
 
-  // Zdjęcie oznaczone jako główne, a gdyby go nie było – pierwsze z listy.
-  const mainPhoto = car.photos.find((photo) => photo.isMain) ?? car.photos[0];
-
   return (
     <section>
       <Link to="/cars" className="back-link"><span className="back-link-arrow" aria-hidden="true">←</span> Wróć do listy</Link>
@@ -109,22 +111,17 @@ export default function CarDetailsPage() {
         </div>
       </div>
 
-      {deletePhotoMutation.isError && (
-        <p className="alert alert-danger">{deletePhotoMutation.error.message}</p>
-      )}
-
-      {/* Główne zdjęcie albo placeholder. URL zdjęcia pochodzi z backendu. */}
-      {mainPhoto ? (
-        <img
-          className="car-main-photo rounded shadow-sm mb-4"
-          src={mainPhoto.url}
-          alt={`${car.brand} ${car.model}`}
+      {/* Galeria: duży podgląd ze strzałkami i miniatury. URL-e zdjęć pochodzą z backendu. */}
+      <div className="mb-4">
+        <PhotoGallery
+          key={car.id}
+          photos={car.photos}
+          altText={`${car.brand} ${car.model}`}
+          canDelete={isAdmin}
+          isDeleting={deletePhotoMutation.isPending}
+          onDelete={setPhotoToDelete}
         />
-      ) : (
-        <div className="car-photo-placeholder rounded p-5 text-center mb-4">
-          Brak zdjęcia
-        </div>
-      )}
+      </div>
 
       <div className="row g-4">
         <div className="col-lg-7">
@@ -185,52 +182,32 @@ export default function CarDetailsPage() {
         </div>
       </div>
 
-      <div className="card mt-4">
-        <div className="card-body">
-          <h2 className="h5 mb-3">Galeria zdjęć</h2>
-
-          {car.photos.length === 0 ? (
-            <p className="mb-0">Brak zdjęć samochodu.</p>
-          ) : (
-            <div className="row g-3">
-              {car.photos.map((photo) => (
-                <div className="col-6 col-md-4 col-lg-3" key={photo.id}>
-                  <div className="card h-100">
-                    <a href={photo.url} target="_blank" rel="noreferrer">
-                      <img
-                        className="card-img-top car-gallery-photo"
-                        src={photo.url}
-                        alt={`Zdjęcie ${car.brand} ${car.model}`}
-                      />
-                    </a>
-
-                    {(photo.isMain || isAdmin) && (
-                      <div className="card-body p-2 d-flex flex-column gap-2">
-                        {photo.isMain && (
-                          <span className="badge text-bg-primary align-self-start">Główne</span>
-                        )}
-
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger w-100"
-                            disabled={deletePhotoMutation.isPending}
-                            onClick={() => handleDeletePhoto(photo.id)}
-                          >
-                            Usuń
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
       <CarPhotoUpload carId={car.id} />
+
+      <ConfirmDialog
+        open={photoToDelete !== null}
+        title="Usunąć zdjęcie?"
+        isPending={deletePhotoMutation.isPending}
+        onConfirm={handleConfirmDeletePhoto}
+        onCancel={() => {
+          setPhotoToDelete(null);
+          deletePhotoMutation.reset();
+        }}
+      >
+        {photoToDelete && (
+          <>
+            <img className="confirm-dialog-photo rounded mb-3" src={photoToDelete.url} alt="" />
+            <p className="mb-0">
+              Zdjęcie zostanie trwale usunięte z serwera.
+              {photoToDelete.isMain && ' To zdjęcie główne – jego miejsce zajmie najstarsze z pozostałych.'}
+            </p>
+          </>
+        )}
+
+        {deletePhotoMutation.isError && (
+          <p className="alert alert-danger mt-3 mb-0">{deletePhotoMutation.error.message}</p>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }

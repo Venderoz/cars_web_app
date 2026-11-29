@@ -583,14 +583,6 @@ button:disabled {
 
 /* Car details and photos */
 
-.car-main-photo {
-  display: block;
-  width: 100%;
-  max-height: 420px;
-  object-fit: cover;
-}
-
-.car-photo-placeholder,
 .car-item-photo-placeholder {
   display: flex;
   align-items: center;
@@ -600,9 +592,223 @@ button:disabled {
   border: 1px dashed var(--color-border-strong);
 }
 
-.car-gallery-photo {
-  height: 150px;
+/* Photo gallery: large viewer with arrows and thumbnails */
+
+.gallery-viewer {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  max-height: min(520px, 60vh);
+  width: 100%;
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+}
+
+.gallery-viewer:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.gallery-viewer > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* contain: the whole photo is visible, whatever its proportions */
+.gallery-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.gallery-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 260px;
+  color: var(--color-muted);
+  border-style: dashed;
+}
+
+.gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 4px;
+  font-size: 2rem;
+  line-height: 1;
+  color: #fff;
+  background-color: rgba(15, 23, 42, 0.55);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.gallery-arrow:hover {
+  background-color: rgba(15, 23, 42, 0.8);
+}
+
+.gallery-arrow:focus-visible {
+  outline: 3px solid var(--color-focus);
+}
+
+.gallery-arrow-prev {
+  left: 12px;
+}
+
+.gallery-arrow-next {
+  right: 12px;
+}
+
+.gallery-tag,
+.gallery-counter,
+.gallery-delete {
+  position: absolute;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  background-color: rgba(15, 23, 42, 0.65);
+  border: none;
+  border-radius: 999px;
+}
+
+.gallery-tag {
+  top: 12px;
+  left: 12px;
+  color: #fbbf24;
+}
+
+.gallery-counter {
+  right: 12px;
+  bottom: 12px;
+}
+
+.gallery-delete {
+  top: 12px;
+  right: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.gallery-delete:hover:not(:disabled) {
+  background-color: #dc2626;
+}
+
+.gallery-thumbs {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+}
+
+.gallery-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 104px;
+  height: 68px;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-surface-muted);
+  border: 2px solid transparent;
+  border-radius: var(--radius-small);
+  opacity: 0.65;
+  cursor: pointer;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+
+.gallery-thumb:hover {
+  opacity: 1;
+}
+
+.gallery-thumb.active {
+  border-color: var(--color-primary);
+  opacity: 1;
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+.gallery-thumb-star {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.8rem;
+  color: #fbbf24;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* Confirmation dialog (native <dialog>) */
+
+.confirm-dialog {
+  width: min(440px, calc(100vw - 2rem));
+  padding: 0;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-hover);
+}
+
+.confirm-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.confirm-dialog[open] {
+  animation: confirm-dialog-in 0.15s ease-out;
+}
+
+@keyframes confirm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.confirm-dialog-body {
+  padding: 1.5rem;
+}
+
+.confirm-dialog-message {
+  color: var(--color-muted);
+}
+
+.confirm-dialog-message strong {
+  color: var(--color-text);
+}
+
+.confirm-dialog-photo {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  background-color: var(--color-surface-muted);
+}
+
+.btn-danger {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #dc2626;
+  --bs-btn-border-color: #dc2626;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #b91c1c;
+  --bs-btn-hover-border-color: #b91c1c;
+  --bs-btn-active-bg: #b91c1c;
+  --bs-btn-active-border-color: #b91c1c;
+  --bs-btn-disabled-bg: #dc2626;
+  --bs-btn-disabled-border-color: #dc2626;
 }
 
 .car-item-photo,
