@@ -126,7 +126,7 @@ The `cars.db` database is created on startup (migrations + seed data with 12 sam
 | DELETE | `/api/cars/{id}/photos/{photoId}` | deletes a photo and its file, **Admin only** (204), 403 or 404; if the main photo is deleted, the oldest remaining photo becomes main |
 | DELETE | `/api/cars/{id}` | deletes a car (204), 403 for non-admins or 404 |
 
-Uploaded photos are saved in `Cars.API/wwwroot/uploads/cars` with a generated file name (the name sent by the client is never used on disk) and served as static files (`UseStaticFiles`), e.g. `http://localhost:5127/uploads/cars/<guid>.png`. The database stores only the photo metadata and URL. Uploaded files are ignored by git; the folder is kept with `.gitkeep`.
+Uploaded photos are saved in `Cars.API/wwwroot/uploads/cars` with a generated file name (the name sent by the client is never used on disk) and served as static files (`UseStaticFiles`), e.g. `http://localhost:5127/uploads/cars/<guid>.png`. The database stores only the photo metadata and URL. Deleting a car also deletes the files of its photos (the photo records are removed by the database cascade). Uploaded files are ignored by git; the folder is kept with `.gitkeep`.
 
 All `/api/cars` endpoints return `401` without a valid JWT. Deleting a car additionally requires the `Admin` role (`[Authorize(Roles = "Admin")]`); a logged-in `User` gets `403 Forbidden`.
 
@@ -259,7 +259,7 @@ All `/cars` routes require a logged-in user.
 - **Account** – request without a token (401), wrong password (401), admin login (saves the JWT in `adminToken`) and forgot password with an unknown e-mail,
 - **Cars** – CRUD requests authorized with `adminToken`, including a validation error case,
 - **Features** – feature list (with and without a token), assigning features to a new car, clearing them and a non-existing car,
-- **Photos** – upload (main photo, second photo), opening the returned URL, invalid file type, missing car, delete without a token, deleting the main photo (the second one becomes main, the file is removed) and cleanup; uses `postman/test-files`,
+- **Photos** – upload (main photo, second photo), opening the returned URL, invalid file type, missing car, delete without a token, deleting the main photo (the second one becomes main, the file is removed), deleting a car with a photo (its file is removed) and cleanup; uses `postman/test-files`,
 - **Account - Email (manual)** – registration, e-mail confirmation, user login, deleting a car and a photo as `User` (403) and password reset; needs SMTP and the `userId`, `confirmToken` and `resetToken` variables copied from the e-mails in Mailtrap.
 
 Import it into Postman or run the automated folders with the Postman CLI while the API is running:
