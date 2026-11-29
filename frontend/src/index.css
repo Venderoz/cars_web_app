@@ -639,46 +639,56 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0 0 4px;
-  font-size: 2rem;
+  width: 56px;
+  height: 56px;
+  padding: 0 0 5px;
+  font-size: 2.75rem;
   line-height: 1;
   color: #fff;
-  background-color: rgba(15, 23, 42, 0.55);
-  border: none;
+  background-color: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 50%;
   cursor: pointer;
-  transition: background-color 0.15s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
 }
 
+/* Hover in the app accent color, not black */
 .gallery-arrow:hover {
-  background-color: rgba(15, 23, 42, 0.8);
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  transform: translateY(-50%) scale(1.08);
 }
 
 .gallery-arrow:focus-visible {
   outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .gallery-arrow-prev {
-  left: 12px;
+  left: 16px;
 }
 
 .gallery-arrow-next {
-  right: 12px;
+  right: 16px;
 }
 
 .gallery-tag,
 .gallery-counter,
-.gallery-delete {
-  position: absolute;
-  padding: 0.25rem 0.65rem;
+.gallery-action {
+  padding: 0.3rem 0.75rem;
   font-size: 0.8rem;
   font-weight: 600;
   color: #fff;
   background-color: rgba(15, 23, 42, 0.65);
   border: none;
   border-radius: 999px;
+}
+
+.gallery-tag,
+.gallery-counter {
+  position: absolute;
 }
 
 .gallery-tag {
@@ -692,15 +702,34 @@ button:disabled {
   bottom: 12px;
 }
 
-.gallery-delete {
+.gallery-actions {
+  position: absolute;
   top: 12px;
   right: 12px;
-  cursor: pointer;
-  transition: background-color 0.15s;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
-.gallery-delete:hover:not(:disabled) {
+.gallery-action {
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.gallery-action:hover:not(:disabled) {
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+}
+
+.gallery-action-danger:hover:not(:disabled) {
+  color: #fff;
   background-color: #dc2626;
+}
+
+.gallery-action:disabled {
+  opacity: 0.7;
+  cursor: default;
 }
 
 .gallery-thumbs {

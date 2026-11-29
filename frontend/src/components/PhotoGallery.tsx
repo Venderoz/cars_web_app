@@ -7,6 +7,8 @@ interface PhotoGalleryProps {
   canDelete: boolean;
   isDeleting: boolean;
   onDelete: (photo: CarPhoto) => void;
+  isSettingMain: boolean;
+  onSetMain: (photo: CarPhoto) => void;
 }
 
 // Duży podgląd ze strzałkami i pasek miniatur pod nim.
@@ -17,8 +19,12 @@ export default function PhotoGallery({
   canDelete,
   isDeleting,
   onDelete,
+  isSettingMain,
+  onSetMain,
 }: PhotoGalleryProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  // Zapamiętujemy id, nie indeks: po zmianie zdjęcia głównego backend
+  // zwraca je jako pierwsze, a podgląd ma zostać na tym samym zdjęciu.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (photos.length === 0) {
     return (
@@ -28,14 +34,17 @@ export default function PhotoGallery({
     );
   }
 
-  // Po usunięciu zdjęcia lista się skraca – indeks nie może wyjść poza nią.
-  const index = Math.min(selectedIndex, photos.length - 1);
+  // Brak wyboru albo usunięte zdjęcie: pokazujemy pierwsze (główne).
+  const index = Math.max(
+    photos.findIndex((item) => item.id === selectedId),
+    0,
+  );
   const photo = photos[index];
   const hasMany = photos.length > 1;
 
   function show(nextIndex: number) {
     // Zawijanie: za ostatnim jest pierwsze, przed pierwszym ostatnie.
-    setSelectedIndex((nextIndex + photos.length) % photos.length);
+    setSelectedId(photos[(nextIndex + photos.length) % photos.length].id);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -70,16 +79,29 @@ export default function PhotoGallery({
           <span className="gallery-tag">★ Główne</span>
         )}
 
-        {canDelete && (
-          <button
-            type="button"
-            className="gallery-delete"
-            disabled={isDeleting}
-            onClick={() => onDelete(photo)}
-          >
-            Usuń zdjęcie
-          </button>
-        )}
+        <div className="gallery-actions">
+          {!photo.isMain && (
+            <button
+              type="button"
+              className="gallery-action"
+              disabled={isSettingMain}
+              onClick={() => onSetMain(photo)}
+            >
+              {isSettingMain ? 'Zapisywanie...' : '★ Ustaw jako główne'}
+            </button>
+          )}
+
+          {canDelete && (
+            <button
+              type="button"
+              className="gallery-action gallery-action-danger"
+              disabled={isDeleting}
+              onClick={() => onDelete(photo)}
+            >
+              Usuń zdjęcie
+            </button>
+          )}
+        </div>
 
         {hasMany && (
           <>
@@ -118,7 +140,7 @@ export default function PhotoGallery({
               className={itemIndex === index ? 'gallery-thumb active' : 'gallery-thumb'}
               aria-label={`Pokaż zdjęcie ${itemIndex + 1}${item.isMain ? ' (główne)' : ''}`}
               aria-current={itemIndex === index}
-              onClick={() => setSelectedIndex(itemIndex)}
+              onClick={() => setSelectedId(item.id)}
             >
               <img src={item.url} alt="" loading="lazy" />
 
