@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
   useMutation,
@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import CarCard from '../components/CarCard';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { Car } from '../models/Car';
 import { deleteCar, getCars } from '../services/carService';
 import { queryKeys } from '../queries/queryKeys';
@@ -37,6 +38,9 @@ export default function CarsPage() {
   });
 
   const cars = data ?? [];
+
+  // Auto czekające na potwierdzenie usunięcia (okno ConfirmDialog).
+  const [carToDelete, setCarToDelete] = useState<Car | null>(null);
 
   // =========================================================
   // ZUSTAND -- UŻYTKOWNIK I STAN INTERFEJSU
@@ -118,6 +122,8 @@ export default function CarsPage() {
     mutationFn: deleteCar,
 
     onSuccess: (_data, deletedCarId) => {
+      setCarToDelete(null);
+
       // Usunięte auto znika z ulubionych wszystkich użytkowników.
       removeCarFromFavorites(deletedCarId);
 
@@ -163,15 +169,16 @@ export default function CarsPage() {
       );
     });
 
-  function handleDelete(car: Car) {
-    const confirmed = window.confirm(
-      `Czy na pewno chcesz usunąć samochód ${car.brand} ${car.model}?`
-    );
+  function handleConfirmDelete() {
+    if (carToDelete) {
+      // Operacją zarządza useMutation; nie zmieniamy ręcznie tablicy aut.
+      deleteMutation.mutate(carToDelete.id);
+    }
+  }
 
-    if (!confirmed) return;
-
-    // Operacją zarządza useMutation; nie zmieniamy ręcznie tablicy aut.
-    deleteMutation.mutate(car.id);
+  function handleCancelDelete() {
+    setCarToDelete(null);
+    deleteMutation.reset();
   }
 
   return (
@@ -187,10 +194,6 @@ export default function CarsPage() {
 
       {isError && (
         <p className="message message-error">{error.message}</p>
-      )}
-
-      {deleteMutation.isError && (
-        <p className="message message-error">{deleteMutation.error.message}</p>
       )}
 
       {!isPending && !isError && cars.length === 0 && (
@@ -247,12 +250,31 @@ export default function CarsPage() {
                   deleteMutation.isPending
                   && deleteMutation.variables === car.id
                 }
-                onDelete={handleDelete}
+                onDelete={setCarToDelete}
               />
             ))}
           </ul>
         </>
       )}
+
+      <ConfirmDialog
+        open={carToDelete !== null}
+        title="Usunąć samochód?"
+        isPending={deleteMutation.isPending}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+      >
+        {carToDelete && (
+          <p className="mb-0">
+            Samochód <strong>{carToDelete.brand} {carToDelete.model}</strong> zostanie
+            trwale usunięty razem ze zdjęciami i zniknie z ulubionych.
+          </p>
+        )}
+
+        {deleteMutation.isError && (
+          <p className="alert alert-danger mt-3 mb-0">{deleteMutation.error.message}</p>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }
