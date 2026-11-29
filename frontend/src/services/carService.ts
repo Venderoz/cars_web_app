@@ -2,8 +2,11 @@ import axios from 'axios';
 
 import type {
   Car,
-  NewCar,
 } from '../models/Car';
+
+import type {
+  CarFormValues,
+} from '../models/CarFormValues';
 
 import type {
   CarPhoto,
@@ -131,16 +134,27 @@ export async function getCarById(
 }
 
 export async function createCar(
-  car: NewCar,
+  values: CarFormValues,
 ): Promise<Car> {
   try {
+    // featureIds nie są częścią danych auta wysyłanych do POST /cars.
+    const { featureIds, ...carData } = values;
+
+    // Najpierw tworzymy samochód, żeby poznać jego id...
     const response =
       await apiClient.post<Car>(
         '/cars',
-        car,
+        carData,
       );
 
-    return response.data;
+    // ...a potem przypisujemy wyposażenie osobnym endpointem.
+    await updateCarFeatures(
+      response.data.id,
+      featureIds,
+    );
+
+    // Zwracamy auto już z features i photos.
+    return await getCarById(response.data.id);
   }
   catch (error) {
     throw createServiceError(
@@ -152,12 +166,21 @@ export async function createCar(
 
 export async function updateCar(
   id: string,
-  car: NewCar,
+  values: CarFormValues,
 ): Promise<void> {
   try {
+    const { featureIds, ...carData } = values;
+
+    // Podstawowe dane auta.
     await apiClient.put(
       `/cars/${id}`,
-      car,
+      carData,
+    );
+
+    // Relacja Car <-> Feature.
+    await updateCarFeatures(
+      id,
+      featureIds,
     );
   }
   catch (error) {
