@@ -5,6 +5,14 @@ import type {
   NewCar,
 } from '../models/Car';
 
+import type {
+  CarPhoto,
+} from '../models/CarPhoto';
+
+import type {
+  Feature,
+} from '../models/Feature';
+
 import {
   apiClient,
 } from '../api/apiClient';
@@ -14,6 +22,11 @@ interface ValidationErrorResponse {
 }
 
 function getValidationMessages(data: unknown): string {
+  // Część endpointów (np. upload zdjęcia) zwraca błąd jako zwykły tekst.
+  if (typeof data === 'string') {
+    return data;
+  }
+
   const errors = (data as ValidationErrorResponse | undefined)?.errors;
 
   if (!errors) {
@@ -167,6 +180,96 @@ export async function deleteCar(
     throw createServiceError(
       error,
       'Nie udało się usunąć samochodu.',
+    );
+  }
+}
+
+export async function getFeatures(
+  signal?: AbortSignal,
+): Promise<Feature[]> {
+  try {
+    const response =
+      await apiClient.get<Feature[]>(
+        '/features',
+        {
+          signal,
+        },
+      );
+
+    return response.data;
+  }
+  catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
+
+    throw createServiceError(
+      error,
+      'Nie udało się pobrać wyposażenia.',
+    );
+  }
+}
+
+export async function updateCarFeatures(
+  carId: string,
+  featureIds: string[],
+): Promise<void> {
+  try {
+    await apiClient.put(
+      `/cars/${carId}/features`,
+      {
+        featureIds,
+      },
+    );
+  }
+  catch (error) {
+    throw createServiceError(
+      error,
+      'Nie udało się zaktualizować wyposażenia.',
+    );
+  }
+}
+
+export async function uploadCarPhoto(
+  carId: string,
+  file: File,
+): Promise<CarPhoto> {
+  try {
+    const formData = new FormData();
+
+    // Nazwa "file" musi odpowiadać parametrowi
+    // backendu: IFormFile file.
+    formData.append('file', file);
+
+    const response =
+      await apiClient.post<CarPhoto>(
+        `/cars/${carId}/photos`,
+        formData,
+      );
+
+    return response.data;
+  }
+  catch (error) {
+    throw createServiceError(
+      error,
+      'Nie udało się wysłać zdjęcia.',
+    );
+  }
+}
+
+export async function deleteCarPhoto(
+  carId: string,
+  photoId: string,
+): Promise<void> {
+  try {
+    await apiClient.delete(
+      `/cars/${carId}/photos/${photoId}`,
+    );
+  }
+  catch (error) {
+    throw createServiceError(
+      error,
+      'Nie udało się usunąć zdjęcia.',
     );
   }
 }

@@ -7,9 +7,10 @@ import {
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   timeout: 10000,
+  // Bez globalnego Content-Type: dla obiektów Axios wyśle JSON,
+  // a dla FormData przeglądarka ustawi multipart/form-data z boundary.
   headers: {
     Accept: 'application/json',
-    'Content-Type': 'application/json',
   },
 });
 
