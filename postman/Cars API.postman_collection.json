@@ -1362,6 +1362,48 @@
           }
         },
         {
+          "name": "POST Upload Photo Before Car Delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"photoUrl\", pm.response.json().url);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "test-files/car.png",
+                  "contentType": "image/png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{photoCarId}}/photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{photoCarId}}",
+                "photos"
+              ]
+            }
+          }
+        },
+        {
           "name": "DELETE Car For Photos",
           "event": [
             {
@@ -1386,6 +1428,33 @@
                 "api",
                 "cars",
                 "{{photoCarId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Photo File After Car Delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{photoUrl}}",
+              "host": [
+                "{{photoUrl}}"
               ]
             }
           }

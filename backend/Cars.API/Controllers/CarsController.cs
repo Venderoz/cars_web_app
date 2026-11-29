@@ -106,11 +106,20 @@ public class CarsController : BaseApiController
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteCar(Guid id)
     {
+        // Rekordy CarPhotos usuwa baza (kaskadowo), ale pliki na dysku
+        // trzeba usunąć samodzielnie – dlatego najpierw pobieramy zdjęcia auta.
+        var car = await _sender.Send(new Details.Query { Id = id });
+
         var result = await _sender.Send(new Delete.Command { Id = id });
 
         if (!result)
         {
             return NotFound();
+        }
+
+        foreach (var photo in car?.Photos ?? [])
+        {
+            DeletePhotoFile(Path.GetFileName(new Uri(photo.Url).AbsolutePath));
         }
 
         return NoContent();
@@ -189,13 +198,20 @@ public class CarsController : BaseApiController
             return NotFound();
         }
 
-        var filePath = Path.Combine(UploadDirectory, fileName);
+        DeletePhotoFile(fileName);
+
+        return NoContent();
+    }
+
+    private void DeletePhotoFile(string fileName)
+    {
+        // GetFileName odcina ewentualne katalogi, więc usuwamy
+        // tylko pliki z katalogu uploads/cars.
+        var filePath = Path.Combine(UploadDirectory, Path.GetFileName(fileName));
 
         if (System.IO.File.Exists(filePath))
         {
             System.IO.File.Delete(filePath);
         }
-
-        return NoContent();
     }
 }
