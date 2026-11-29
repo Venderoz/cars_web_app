@@ -1091,6 +1091,204 @@
           }
         },
         {
+          "name": "PUT Set Main Photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{photoCarId}}/photos/{{secondPhotoId}}/main",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{photoCarId}}",
+                "photos",
+                "{{secondPhotoId}}",
+                "main"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Car After Set Main",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const photos = pm.response.json().photos;",
+                  "pm.test(\"Selected photo is the only main photo and comes first\", () => {",
+                  "    pm.expect(photos[0].id).to.eql(pm.collectionVariables.get(\"secondPhotoId\"));",
+                  "    pm.expect(photos[0].isMain).to.be.true;",
+                  "    pm.expect(photos.filter((photo) => photo.isMain)).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{photoCarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{photoCarId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT Set Main Photo - Back To First",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{photoCarId}}/photos/{{photoId}}/main",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{photoCarId}}",
+                "photos",
+                "{{photoId}}",
+                "main"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT Set Main Photo - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{photoCarId}}/photos/00000000-0000-0000-0000-000000000001/main",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{photoCarId}}",
+                "photos",
+                "00000000-0000-0000-0000-000000000001",
+                "main"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT Set Main Photo - Other Car",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/00000000-0000-0000-0000-000000000001/photos/{{photoId}}/main",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "00000000-0000-0000-0000-000000000001",
+                "photos",
+                "{{photoId}}",
+                "main"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT Set Main Photo - No Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401 Unauthorized\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{photoCarId}}/photos/{{photoId}}/main",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{photoCarId}}",
+                "photos",
+                "{{photoId}}",
+                "main"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "POST Upload Photo - Invalid Type",
           "event": [
             {
