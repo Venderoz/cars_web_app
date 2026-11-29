@@ -136,21 +136,22 @@ All `/api/cars` endpoints return `401` without a valid JWT. Deleting a car addit
 
 ```
 frontend/src/
-├── api/          Axios instance with base URL, timeout, logging and JWT interceptors (apiClient)
+├── api/          Axios instance with base URL, timeout, logging and JWT interceptors (apiClient); no global Content-Type, so JSON and FormData both work
 ├── hooks/        reusable hooks (useRedirectCountdown)
 ├── components/   reusable components (Navigation, CarCard, CarForm, FavoriteButton, ProtectedRoute)
 ├── layouts/      shared layout with the menu and <Outlet /> (RootLayout)
-├── models/       TypeScript types and labels (Car, NewCar, fuel and body types; User, LoginData, RegisterData)
+├── models/       TypeScript types and labels (Car, NewCar, fuel and body types; CarPhoto, Feature, CarFormValues; User, LoginData, RegisterData)
+├── queries/      TanStack Query keys (queryKeys: cars, car(id), features)
 ├── pages/        views rendered by the router
-├── services/     HTTP communication with Cars.API (carService, authService)
+├── services/     HTTP communication with Cars.API (carService: cars, features, photo upload/delete; authService)
 ├── store/        Zustand stores (useCarUiStore for UI state, useAuthStore for the logged-in user)
 ├── App.tsx       route configuration
-└── main.tsx      entry point, BrowserRouter
+└── main.tsx      entry point: QueryClientProvider, BrowserRouter, Bootstrap CSS
 ```
 
-Libraries: React Router (`react-router`) for navigation, Axios for HTTP requests, Zustand for shared UI state.
+Libraries: React Router (`react-router`) for navigation, Axios for HTTP requests, Zustand for client state (logged-in user, search, favorites), TanStack Query (`@tanstack/react-query`) for server state (cache, loading/error states, mutations), React Hook Form (`react-hook-form`) for forms and Bootstrap (`bootstrap`) CSS classes.
 
-Styling is plain CSS in `src/index.css`: design tokens (colors, radii, shadows) as CSS variables, an automatic dark theme based on the system setting (`prefers-color-scheme`), a sticky navigation bar, cars shown as a responsive card grid and a layout that adapts to phone screens.
+Styling is Bootstrap (imported in `main.tsx`) plus own CSS in `src/index.css`, loaded after Bootstrap. Bootstrap variables (`--bs-body-color`, `--bs-body-bg`, `--bs-border-color`, …) and the `btn-primary` / `btn-secondary` / `alert-danger` colors are mapped to the app tokens, so Bootstrap components follow both themes. `index.css` holds design tokens (colors, radii, shadows) as CSS variables, an automatic dark theme based on the system setting (`prefers-color-scheme`), a sticky navigation bar, cars shown as a responsive card grid and a layout that adapts to phone screens.
 
 ### Accounts in the frontend
 
