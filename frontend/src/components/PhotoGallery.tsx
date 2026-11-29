@@ -1,6 +1,26 @@
 import { useState, type KeyboardEvent } from 'react';
 import type { CarPhoto } from '../models/CarPhoto';
 
+// Ikona SVG zamiast znaku ‹ ›: tekstowy znak zależy od metryk czcionki
+// i nie jest idealnie wyśrodkowany w okrągłym przycisku.
+function Chevron({ direction }: { direction: 'left' | 'right' }) {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
+  );
+}
+
 interface PhotoGalleryProps {
   photos: CarPhoto[];
   altText: string;
@@ -111,7 +131,7 @@ export default function PhotoGallery({
               aria-label="Poprzednie zdjęcie"
               onClick={() => show(index - 1)}
             >
-              ‹
+              <Chevron direction="left" />
             </button>
 
             <button
@@ -120,7 +140,7 @@ export default function PhotoGallery({
               aria-label="Następne zdjęcie"
               onClick={() => show(index + 1)}
             >
-              ›
+              <Chevron direction="right" />
             </button>
 
             <span className="gallery-counter">
