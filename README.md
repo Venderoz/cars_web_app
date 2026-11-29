@@ -166,13 +166,21 @@ Styling is Bootstrap (imported in `main.tsx`) plus own CSS in `src/index.css`, l
 
 ### UI state (Zustand)
 
-`useCarUiStore` keeps state shared by several components: the search text, the "favorites only" filter and the favorite car ids of each user (`favoriteCarIdsByUser`, keyed by user id). Server data (cars, car details) stays in component state loaded through `carService`.
+`useCarUiStore` keeps state shared by several components: the search text, the "favorites only" filter and the favorite car ids of each user (`favoriteCarIdsByUser`, keyed by user id). Server data is not kept in Zustand – it is handled by TanStack Query (see below).
 
 - Cars can be marked as favorites with a star button (`FavoriteButton`) on the list and on the details page; the menu shows the number of favorites of the logged-in user.
 - Every user has an independent list of favorites; after switching accounts the stars and the counter show the favorites of the current user.
 - Deleting a car removes its id from the favorites of every user stored in the browser, and loading the cars list drops favorites of cars that no longer exist (for example deleted by an admin in another browser), so the counter always matches existing cars.
 - The cars list has a search box (brand or model) and a "Tylko ulubione" (favorites only) checkbox; both filter the loaded list on the client and can be combined.
 - Only `favoriteCarIdsByUser` is persisted in `localStorage` under the `cars-ui-store` key (store version 1; data saved in the old single-list format is replaced with an empty object), so favorites survive a page refresh and logging out. The search text and the favorites-only filter are kept while navigating in the app and reset after a refresh.
+
+### Server state (TanStack Query)
+
+Data from the API is server state: it lives in the TanStack Query cache under the keys from `src/queries/queryKeys.ts` (`['cars']`, `['car', id]`, `['features']`).
+
+- `CarsPage` loads the list with `useQuery` (`queryFn` receives an `AbortSignal`); `isPending`, `isError` and `error` replace the manual loading and error state.
+- Deleting a car uses `useMutation`; on success the car is removed from the favorites and `invalidateQueries(['cars'])` reloads the list, so the array is never changed by hand.
+- The list shows how many cars match the search and the favorites filter (*Wyświetlono: x z y*).
 
 ### Configuration
 
