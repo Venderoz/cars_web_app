@@ -123,6 +123,7 @@ The `cars.db` database is created on startup (migrations + seed data with 12 sam
 | PUT | `/api/cars/{id}` | updates a car (204), 400 or 404 |
 | PUT | `/api/cars/{id}/features` | replaces the car's features with `{ "featureIds": [...] }` (204) or 404; an empty list removes all |
 | POST | `/api/cars/{id}/photos` | uploads a photo (`multipart/form-data`, field `file`; JPG, JPEG, PNG or WebP up to 5 MB); the first photo becomes main (201), 400 or 404 |
+| PUT | `/api/cars/{id}/photos/{photoId}/main` | sets the photo as the only main photo of the car (204), 404 when the photo does not belong to the car |
 | DELETE | `/api/cars/{id}/photos/{photoId}` | deletes a photo and its file, **Admin only** (204), 403 or 404; if the main photo is deleted, the oldest remaining photo becomes main |
 | DELETE | `/api/cars/{id}` | deletes a car (204), 403 for non-admins or 404 |
 
@@ -198,6 +199,7 @@ The add and edit pages create the form with `useForm<CarFormValues>` (`defaultVa
 - `CarDetailsPage` loads the car with `useQuery(['car', id])` and shows the photos in `PhotoGallery`, the car data and the features as badges. The image URLs come from the API.
 - `PhotoGallery` shows one large photo (the main one first; the whole image is visible thanks to `object-fit: contain`) with arrows, keyboard support (←/→, wrapping around), a *2 / 5* counter and a *★ Główne* label, and a strip of thumbnails below (the active one highlighted, the main one marked with a star). A click on the large photo opens it in full size; without photos it shows *Brak zdjęć*.
 - `CarPhotoUpload` sends the selected file (`input type="file"`, JPG/PNG/WebP up to 5 MB – checked in the browser and again by the API) as `FormData` under the `file` key. After success `useMutation` invalidates `['car', id]` and `['cars']`, so the new photo appears without reloading the page; API errors (for example `400`) are shown under the form.
+- Any logged-in user can pick another main photo with *★ Ustaw jako główne* on the large photo (`PUT /api/cars/{id}/photos/{photoId}/main`, shown when the photo is not main yet). The gallery remembers the selected photo by id, so it stays on the same photo although the API returns the new main photo first.
 - Admins see *Usuń zdjęcie* on the large photo (`DELETE /api/cars/{id}/photos/{photoId}`); after deleting, the details and the list are reloaded.
 
 ### Confirmation dialogs
@@ -264,7 +266,7 @@ All `/cars` routes require a logged-in user.
 - **Account** – request without a token (401), wrong password (401), admin login (saves the JWT in `adminToken`) and forgot password with an unknown e-mail,
 - **Cars** – CRUD requests authorized with `adminToken`, including a validation error case,
 - **Features** – feature list (with and without a token), assigning features to a new car, clearing them and a non-existing car,
-- **Photos** – upload (main photo, second photo), opening the returned URL, invalid file type, missing car, delete without a token, deleting the main photo (the second one becomes main, the file is removed), deleting a car with a photo (its file is removed) and cleanup; uses `postman/test-files`,
+- **Photos** – upload (main photo, second photo), opening the returned URL, setting another main photo (only one main, it comes first; missing photo, photo of another car, no token), invalid file type, missing car, delete without a token, deleting the main photo (the second one becomes main, the file is removed), deleting a car with a photo (its file is removed) and cleanup; uses `postman/test-files`,
 - **Account - Email (manual)** – registration, e-mail confirmation, user login, deleting a car and a photo as `User` (403) and password reset; needs SMTP and the `userId`, `confirmToken` and `resetToken` variables copied from the e-mails in Mailtrap.
 
 Import it into Postman or run the automated folders with the Postman CLI while the API is running:

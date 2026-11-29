@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { bodyTypeLabels, fuelTypeLabels } from '../models/Car';
 import type { CarPhoto } from '../models/CarPhoto';
-import { deleteCarPhoto, getCarById } from '../services/carService';
+import { deleteCarPhoto, getCarById, setMainCarPhoto } from '../services/carService';
 import { queryKeys } from '../queries/queryKeys';
 import { useAuthStore } from '../store/useAuthStore';
 import FavoriteButton from '../components/FavoriteButton';
@@ -58,6 +58,25 @@ export default function CarDetailsPage() {
       setPhotoToDelete(null);
 
       // Szczegóły (galeria) i lista (zdjęcie główne) są nieaktualne.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.car(carId),
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.cars,
+      });
+    },
+  });
+
+  // =========================================================
+  // TANSTACK QUERY -- ZMIANA ZDJĘCIA GŁÓWNEGO
+  // =========================================================
+
+  const setMainPhotoMutation = useMutation({
+    mutationFn: (photoId: string) => setMainCarPhoto(carId, photoId),
+
+    onSuccess: () => {
+      // Zmienia się flaga isMain w szczegółach i miniatura na liście aut.
       queryClient.invalidateQueries({
         queryKey: queryKeys.car(carId),
       });
@@ -120,7 +139,13 @@ export default function CarDetailsPage() {
           canDelete={isAdmin}
           isDeleting={deletePhotoMutation.isPending}
           onDelete={setPhotoToDelete}
+          isSettingMain={setMainPhotoMutation.isPending}
+          onSetMain={(photo) => setMainPhotoMutation.mutate(photo.id)}
         />
+
+        {setMainPhotoMutation.isError && (
+          <p className="alert alert-danger mt-3 mb-0">{setMainPhotoMutation.error.message}</p>
+        )}
       </div>
 
       <div className="row g-4">

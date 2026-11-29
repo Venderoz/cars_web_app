@@ -181,6 +181,28 @@ public class CarsController : BaseApiController
         return CreatedAtAction(nameof(GetCar), new { id }, result);
     }
 
+    // Zmiana zdjęcia głównego niczego nie usuwa, więc wystarczy
+    // zalogowany użytkownik – tak jak przy uploadzie.
+    [Authorize]
+    [HttpPut("{id:guid}/photos/{photoId:guid}/main")]
+    public async Task<IActionResult> SetMainPhoto(Guid id, Guid photoId, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(
+            new SetMainCarPhoto.Command
+            {
+                CarId = id,
+                PhotoId = photoId,
+            },
+            cancellationToken);
+
+        if (!result)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+    }
+
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:guid}/photos/{photoId:guid}")]
     public async Task<IActionResult> DeletePhoto(Guid id, Guid photoId, CancellationToken cancellationToken)

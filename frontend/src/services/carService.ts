@@ -296,3 +296,20 @@ export async function deleteCarPhoto(
     );
   }
 }
+
+export async function setMainCarPhoto(
+  carId: string,
+  photoId: string,
+): Promise<void> {
+  try {
+    await apiClient.put(
+      `/cars/${carId}/photos/${photoId}/main`,
+    );
+  }
+  catch (error) {
+    throw createServiceError(
+      error,
+      'Nie udało się ustawić zdjęcia głównego.',
+    );
+  }
+}
